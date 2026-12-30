@@ -1,0 +1,178 @@
+name: Build & Release Chronicle (iOS IPA + PWA ZIP)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "index.html"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "css/**"
+      - "js/**"
+      - "assets/**"
+      - "ios/**"
+      - ".github/workflows/build-ios-download.yml"
+  tags:
+    - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package-pwa:
+    name: Validate & Package Offline PWA ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify JavaScript syntax & 66-book Bible data integrity
+        run: |
+          for f in js/app.js js/audio.js js/storage.js js/modes/*.js sw.js; do
+            node --check "$f"
+          done
+          node --input-type=module -e '
+            import fs from "node:fs";
+            import path from "node:path";
+            import { BOOKS } from "./js/data/books.js";
+            import { PEOPLE } from "./js/data/people.js";
+            import { TIMELINE_ROUNDS } from "./js/data/timeline.js";
+            import { ERAS, CHAPTERS } from "./js/data/chapters.js";
+            if (BOOKS.length !== 66) throw new Error("Expected 66 books");
+            if (PEOPLE.length !== 30) throw new Error("Expected 30 people");
+            if (CHAPTERS.length !== 30) throw new Error("Expected 30 chapters");
+            if (ERAS.length !== 10) throw new Error("Expected 10 eras");
+            if (TIMELINE_ROUNDS.length !== 10) throw new Error("Expected 10 timeline rounds");
+            const sw = fs.readFileSync("./sw.js", "utf8");
+            for (const m of sw.matchAll(/"(\.\/[^"]+)"/g)) {
+              if (m[1] !== "./" && !fs.existsSync(path.join(".", m[1]))) {
+                throw new Error("Missing SW asset: " + m[1]);
+              }
+            }
+            console.log("All Chronicle integrity checks passed.");
+          '
+
+      - name: Package offline PWA bundle
+        run: |
+          mkdir -p dist
+          zip -r dist/chronicle-bible-game-pwa.zip \
+            index.html manifest.webmanifest sw.js README.md \
+            css js assets
+
+      - name: Upload PWA ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronicle-bible-game-pwa
+          path: dist/chronicle-bible-game-pwa.zip
+          retention-days: 90
+
+  build-ios-ipa:
+    name: Build Unsigned iOS IPA (macOS Sandbox)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Stage bundled offline web app & generate AppIcon
+        run: |
+          rm -rf ios/web ios/Assets.xcassets
+          mkdir -p ios/web ios/Assets.xcassets/AppIcon.appiconset
+
+          cp -R index.html manifest.webmanifest sw.js css js assets ios/web/
+
+          # Generate 1024x1024 AppIcon PNG for iOS home screen
+          sips -z 1024 1024 assets/icons/icon-512.png --out ios/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
+
+          cat > ios/Assets.xcassets/Contents.json <<'EOF'
+          {
+            "info": { "author": "xcode", "version": 1 }
+          }
+          EOF
+
+          cat > ios/Assets.xcassets/AppIcon.appiconset/Contents.json <<'EOF'
+          {
+            "images": [
+              {
+                "filename": "AppIcon-1024.png",
+                "idiom": "universal",
+                "platform": "ios",
+                "size": "1024x1024"
+              }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          EOF
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS Release app
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project Chronicle.xcodeproj \
+            -scheme Chronicle \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package Chronicle-iOS-unsigned.ipa
+        run: |
+          mkdir -p dist/ipa/Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/Chronicle.app dist/ipa/Payload/
+          cd dist/ipa && zip -r ../Chronicle-iOS-unsigned.ipa Payload
+          ls -lh dist/Chronicle-iOS-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chronicle-iOS-unsigned-ipa
+          path: dist/Chronicle-iOS-unsigned.ipa
+          retention-days: 90
+
+  publish-release:
+    name: Publish Direct Download Release
+    needs: [package-pwa, build-ios-ipa]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download PWA ZIP artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: chronicle-bible-game-pwa
+          path: release-assets
+
+      - name: Download unsigned IPA artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chronicle-iOS-unsigned-ipa
+          path: release-assets
+
+      - name: List release assets
+        run: ls -lh release-assets
+
+      - name: Create or update latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "Chronicle — Genesis to Revelation (Latest Build)" \
+              --notes "Download **Chronicle-iOS-unsigned.ipa** (sideload free on iPhone with AltStore/Sideloadly + free Apple ID, no \$99/yr subscription) or **chronicle-bible-game-pwa.zip** (offline web app). Fastest free iPhone install with no computer: open https://mikphills.github.io/chronicle-bible-game/ in Safari → Share → Add to Home Screen."
+          fi

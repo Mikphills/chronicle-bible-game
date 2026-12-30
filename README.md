@@ -13,12 +13,15 @@ An interactive Bible story, character, timeline, and wisdom game covering **all 
 3. Tap **Add to Home Screen** → **Add**.
 4. Launch **Chronicle** from your Home Screen! It opens full-screen without Safari bars, includes custom artwork, plays soft offline sound effects, saves your progress automatically, and works even **offline**.
 
-### Option 2: Download from GitHub
-- Click **Code → Download ZIP** on this GitHub repository, or clone it:
+### Option 2: Direct Download via GitHub Action & Releases
+Every push (or manual click of **Actions → Build & Release Chronicle → Run workflow**) builds and publishes downloadable files in the cloud sandbox:
+- **Latest Release page:** https://github.com/Mikphills/chronicle-bible-game/releases/tag/latest
+- **Offline iOS package (`Chronicle-iOS-unsigned.ipa`):** Built on GitHub's `macos-latest` runner with all game files & icon bundled inside. Install on iPhone with a **free Apple ID** (no \$99/yr subscription) using **AltStore**, **SideStore**, or **Sideloadly**.
+- **Offline Web App bundle (`chronicle-bible-game-pwa.zip`):** Ready to run anywhere offline.
+- Or clone directly:
   ```bash
   git clone https://github.com/Mikphills/chronicle-bible-game.git
   ```
-- Open it locally with any static server (e.g. `python3 -m http.server 8080`) and visit `http://localhost:8080`.
 
 ### Option 3: Build a Native iOS App with a Free Apple ID *(Mac + Xcode, \$0)*
 Apple lets you sideload your own apps directly to your iPhone using a **free personal Apple ID** (no \$99/year subscription required; personal certificates renew every 7 days):
