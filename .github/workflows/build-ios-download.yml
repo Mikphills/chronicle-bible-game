@@ -13,8 +13,6 @@ on:
       - "assets/**"
       - "ios/**"
       - ".github/workflows/build-ios-download.yml"
-  tags:
-    - "v*"
 
 permissions:
   contents: write
