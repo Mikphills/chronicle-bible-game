@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>Chronicle — Genesis to Revelation</title>
+  <meta name="description" content="Play through the Bible from Genesis to Revelation. Explore stories, meet iconic people, unlock all 66 books, build timelines, and learn timeless wisdom — free on iPhone as a native-style app." />
+  <meta name="theme-color" content="#FAF5EB" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#1E3F5E" media="(prefers-color-scheme: dark)" />
+
+  <!-- iOS Standalone App Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Chronicle" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./assets/icons/favicon-64.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Fonts: Engraved serif display, warm book serif, crisp mobile sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Subtle celebratory confetti canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- App Root -->
+  <div id="app" class="app-shell">
+    <!-- Top Status / Navigation Header -->
+    <header id="app-header" class="app-header">
+      <div class="header-left">
+        <button id="brand-btn" class="brand-mark" type="button" aria-label="Go to Journey Home">
+          <img src="./assets/icons/favicon-64.png" alt="" class="brand-icon" width="28" height="28" />
+          <span class="brand-title">Chronicle</span>
+        </button>
+      </div>
+      <div class="header-stats">
+        <button id="streak-pill" class="stat-pill stat-streak" type="button" title="Daily Streak">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2c.5 4.2-2.2 6.6-2.2 10.2a4.2 4.2 0 0 0 8.4 0c0-2.6-1.2-4.8-2.6-6.2-.1 1.6-1.2 2.4-2.1 2.4C14.3 5.8 13.7 3.7 12 2z"/></svg>
+          <span id="header-streak">0</span>
+        </button>
+        <button id="xp-pill" class="stat-pill stat-xp" type="button" title="Wisdom XP">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="header-xp">0</span>
+        </button>
+        <button id="sound-toggle" class="icon-btn" type="button" aria-label="Toggle sound effects" title="Toggle sound">
+          <svg id="sound-icon-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-icon-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="main-view" class="main-view" tabindex="-1"></main>
+
+    <!-- iOS Frosted Bottom Tab Bar -->
+    <nav id="tab-bar" class="tab-bar" aria-label="Main navigation">
+      <button class="tab-item active" data-tab="journey" id="tab-journey" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="16" y2="7"/><line x1="9" y1="11" x2="14" y2="11"/></svg>
+        <span>Journey</span>
+      </button>
+      <button class="tab-item" data-tab="games" id="tab-games" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+        <span>Games</span>
+      </button>
+      <button class="tab-item" data-tab="people" id="tab-people" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>People</span>
+      </button>
+      <button class="tab-item" data-tab="books" id="tab-books" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>66 Books</span>
+      </button>
+      <button class="tab-item" data-tab="profile" id="tab-profile" type="button">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Full-Screen Modal / Gameplay Overlay -->
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+    <div class="overlay-backdrop" id="overlay-backdrop"></div>
+    <div class="overlay-sheet" id="overlay-sheet">
+      <div class="overlay-handle" aria-hidden="true"></div>
+      <div id="overlay-content" class="overlay-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
